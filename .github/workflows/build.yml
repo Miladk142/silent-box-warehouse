@@ -4,6 +4,9 @@ on:
     branches: [ main ]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -17,7 +20,7 @@ jobs:
         with:
           flutter-version: '3.22.3'
           channel: 'stable'
-      - name: Create fresh Flutter project (fixes Gradle)
+      - name: Build APK
         run: |
           cd /tmp
           flutter create fresh_app --project-name silentbox
@@ -28,13 +31,13 @@ jobs:
           sed -i 's/intl: \^0.19.0/intl: any/' pubspec.yaml
           flutter pub get
           flutter build apk --release
-          mkdir -p $GITHUB_WORKSPACE/apk
-          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/apk/silent-box.apk
-      - name: Upload APK to repository
-        run: |
-          cd /workspaces/silent-box-warehouse
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add apk/silent-box.apk
-          git commit -m "Add APK build [skip ci]" || echo "No changes"
-          git push origin main
+          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/silent-box.apk
+      - name: Upload to Release
+        uses: ncipollo/release-action@v1
+        with:
+          tag: latest
+          name: Silent Box Warehouse APK
+          body: "آخرین نسخه APK انبار سایلنت باکس"
+          artifacts: silent-box.apk
+          allowUpdates: true
+          replacesArtifacts: true
