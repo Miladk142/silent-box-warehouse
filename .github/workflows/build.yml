@@ -20,16 +20,21 @@ jobs:
       - name: Create fresh Flutter project (fixes Gradle)
         run: |
           cd /tmp
-          flutter create fresh_app --project-name silent_box_app
+          flutter create fresh_app --project-name silentbox
           cd fresh_app
-          rm -rf lib
+          rm -rf lib test
           cp -r $GITHUB_WORKSPACE/lib ./lib
           cp $GITHUB_WORKSPACE/pubspec.yaml ./pubspec.yaml
           sed -i 's/intl: \^0.19.0/intl: any/' pubspec.yaml
           flutter pub get
           flutter build apk --release
-          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/silent-box.apk
-      - uses: actions/upload-artifact@v4
-        with:
-          name: silent-box-apk
-          path: silent-box.apk
+          mkdir -p $GITHUB_WORKSPACE/apk
+          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/apk/silent-box.apk
+      - name: Upload APK to repository
+        run: |
+          cd /workspaces/silent-box-warehouse
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add apk/silent-box.apk
+          git commit -m "Add APK build [skip ci]" || echo "No changes"
+          git push origin main
