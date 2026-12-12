@@ -17,9 +17,19 @@ jobs:
         with:
           flutter-version: '3.24.0'
           channel: 'stable'
-      - run: flutter pub get
-      - run: flutter build apk --release
+      - name: Create fresh Flutter project (fixes Gradle)
+        run: |
+          cd /tmp
+          flutter create fresh_app --project-name silent_box_app
+          cd fresh_app
+          rm -rf lib
+          cp -r $GITHUB_WORKSPACE/lib ./lib
+          cp $GITHUB_WORKSPACE/pubspec.yaml ./pubspec.yaml
+          sed -i 's/intl: \^0.19.0/intl: any/' pubspec.yaml
+          flutter pub get
+          flutter build apk --release
+          cp build/app/outputs/flutter-apk/app-release.apk $GITHUB_WORKSPACE/silent-box.apk
       - uses: actions/upload-artifact@v4
         with:
           name: silent-box-apk
-          path: build/app/outputs/flutter-apk/app-release.apk
+          path: silent-box.apk
